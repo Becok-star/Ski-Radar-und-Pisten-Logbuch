@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="de">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ski-Radar &amp; Pisten-Logbuch</title>
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body class="app-shell">
+    <header class="app-header">
+        <h1 class="app-title">Ski-Radar &amp; Pisten-Logbuch</h1>
+        <p class="app-meta">Skigebiete vergleichen, den Skitag vorbereiten und schöne Pistentage festhalten.</p>
+    </header>
+
+    <main class="app-main">
+        <p id="app-status" class="app-status" role="status" aria-live="polite">Die App wird geladen …</p>
+
+        <section class="app-section app-section--catalog" aria-labelledby="resorts-heading">
+            <h2 id="resorts-heading">Skigebiete</h2>
+            <p class="section-intro">Der Live-Katalog steht direkt zur Suche bereit. Eigene Gebiete könnt ihr ergänzen; ausgewählte
+                Kataloggebiete lassen sich in Skitag oder Logbuch übernehmen.</p>
+            <h3>Skigebiete suchen</h3>
+            <p class="section-intro">Suche nach Skigebiet oder Ort und filtere nach Bundesland. Wetter-, Schnee- und verfügbare
+                Lift-/Pistendaten werden automatisch angezeigt.</p>
+            <div class="filter-bar">
+                <label class="filter-field filter-field--search" for="resort-search">
+                    Name, Ort oder Region
+                    <input class="filter-input" id="resort-search" type="search" autocomplete="off">
+                </label>
+                <label class="filter-field" for="resort-region-filter">
+                    Bundesland / Region
+                    <select class="filter-select" id="resort-region-filter">
+                    <option value="">Alle Regionen</option>
+                    </select>
+                </label>
+                <label class="filter-field" for="resort-coverage-filter">
+                    Datenabdeckung
+                    <select class="filter-select" id="resort-coverage-filter">
+                        <option value="live">Live-Daten (vollständig und teilweise)</option>
+                        <option value="weather_only">Wetter &amp; Info</option>
+                        <option value="all">Alle Skigebiete</option>
+                    </select>
+                </label>
+            </div>
+            <div class="catalog-meta">
+                <p id="ski-data-generated-at" class="data-meta">Live-Daten werden geladen …</p>
+                <p id="resort-search-status" class="search-status" role="status" aria-live="polite">Der Skigebiets-Katalog wird geladen …</p>
+            </div>
+            <ul id="resort-search-results" class="resort-grid"></ul>
+            <section id="resort-details" class="resort-detail-panel" aria-labelledby="resort-details-heading" aria-live="polite" hidden>
+                <h3 id="resort-details-heading"></h3>
+                <dl id="resort-live-data" class="detail-grid"></dl>
+                <p id="resort-details-warning" class="detail-note"></p>
+                <p class="detail-actions">
+                    <button id="resort-logbook-action" type="button">Gebiet ins Logbuch übernehmen</button>
+                    <button id="resort-ski-day-action" type="button">Skitag mit Live-Daten vorbereiten</button>
+                </p>
+            </section>
+            <form id="resort-form" class="app-form">
+                <input id="resort-id" type="hidden">
+                <p>
+                    <label for="resort-name">Name des Skigebiets</label><br>
+                    <input id="resort-name" name="name" type="text" maxlength="100" required>
+                </p>
+                <p>
+                    <label for="resort-region">Ort oder Region</label><br>
+                    <input id="resort-region" name="region" type="text" maxlength="100" required>
+                </p>
+                <p>
+                    <label for="resort-altitude">Höhenlage, höchster Punkt (m, optional)</label><br>
+                    <input id="resort-altitude" name="altitude" type="number" min="0" max="9000">
+                </p>
+                <button id="resort-submit" type="submit">Skigebiet hinzufügen</button>
+                <button id="resort-cancel" type="button" hidden>Bearbeiten abbrechen</button>
+            </form>
+            <ul id="resort-list"></ul>
+        </section>
+
+        <section class="app-section" aria-labelledby="radar-heading">
+            <h2 id="radar-heading">Skitag- &amp; Gebiets-Radar</h2>
+            <p>Die Eignung wird aus Schnee, Wetter sowie den Anteilen geöffneter Lifte und Pisten berechnet.</p>
+            <form id="ski-day-form" class="app-form app-form--wide">
+                <input id="ski-day-id" type="hidden">
+                <p>
+                    <label for="ski-day-date">Datum</label><br>
+                    <input id="ski-day-date" name="date" type="date" required>
+                </p>
+                <p>
+                    <label for="ski-day-resort">Skigebiet</label><br>
+                    <select id="ski-day-resort" name="resortId" required></select>
+                </p>
+                <p>
+                    <label for="snowfall">Neuschnee (cm)</label><br>
+                    <input id="snowfall" name="snowCm" type="number" min="0" max="500" step="1" value="0" required>
+                </p>
+                <p>
+                    <label for="sunshine">Sonne (1 = trüb, 5 = sonnig)</label><br>
+                    <input id="sunshine" name="sunshine" type="number" min="1" max="5" step="1" value="3" required>
+                </p>
+                <p>
+                    <label for="wind">Wind (km/h)</label><br>
+                    <input id="wind" name="windKmh" type="number" min="0" max="300" step="1" value="10" required>
+                </p>
+                <p>
+                    <label for="visibility">Sicht (1 = schlecht, 5 = sehr gut)</label><br>
+                    <input id="visibility" name="visibility" type="number" min="1" max="5" step="1" value="4" required>
+                </p>
+                <p>
+                    <label for="open-lifts">Geöffnete Lifte</label><br>
+                    <input id="open-lifts" name="openLifts" type="number" min="0" step="1" value="0" required>
+                </p>
+                <p>
+                    <label for="total-lifts">Lifte insgesamt</label><br>
+                    <input id="total-lifts" name="totalLifts" type="number" min="1" step="1" value="1" required>
+                </p>
+                <p>
+                    <label for="open-pistes">Geöffnete Pisten</label><br>
+                    <input id="open-pistes" name="openPistes" type="number" min="0" step="1" value="0" required>
+                </p>
+                <p>
+                    <label for="total-pistes">Pisten insgesamt</label><br>
+                    <input id="total-pistes" name="totalPistes" type="number" min="1" step="1" value="1" required>
+                </p>
+                <p>
+                    <label for="ski-day-note">Notiz (optional)</label><br>
+                    <textarea id="ski-day-note" name="note" rows="3" maxlength="1000"></textarea>
+                </p>
+                <button id="ski-day-submit" type="submit">Skitag speichern</button>
+                <button id="ski-day-cancel" type="button" hidden>Bearbeiten abbrechen</button>
+            </form>
+            <h3>Gespeicherte Tage im Vergleich</h3>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Datum</th>
+                            <th scope="col">Gebiet</th>
+                            <th scope="col">Schnee &amp; Wetter</th>
+                            <th scope="col">Geöffnet</th>
+                            <th scope="col">Eignung</th>
+                            <th scope="col">Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ski-day-list"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="app-section" aria-labelledby="packing-heading">
+            <h2 id="packing-heading">Packliste</h2>
+            <p>Hakt ab, was schon bereitliegt. Eigene Punkte könnt ihr jederzeit ergänzen.</p>
+            <form id="packing-form" class="app-form app-form--compact">
+                <p>
+                    <label for="packing-label">Eigener Packlistenpunkt</label><br>
+                    <input id="packing-label" name="label" type="text" maxlength="120" required>
+                </p>
+                <button type="submit">Punkt hinzufügen</button>
+                <button id="packing-uncheck" type="button">Alle abwählen</button>
+            </form>
+            <ul id="packing-list"></ul>
+        </section>
+
+        <section class="app-section" aria-labelledby="logbook-heading">
+            <h2 id="logbook-heading">Pisten-Logbuch</h2>
+            <p>Tragt pro Skitag eure Abfahrten, Höhenmeter, Pistenfarbe und eine Erinnerung ein.</p>
+            <form id="logbook-form" class="app-form app-form--wide">
+                <input id="logbook-id" type="hidden">
+                <p>
+                    <label for="logbook-date">Datum</label><br>
+                    <input id="logbook-date" name="date" type="date" required>
+                </p>
+                <p>
+                    <label for="logbook-resort">Skigebiet</label><br>
+                    <select id="logbook-resort" name="resortId" required></select>
+                </p>
+                <p>
+                    <label for="logbook-descents">Anzahl Abfahrten</label><br>
+                    <input id="logbook-descents" name="descents" type="number" min="0" step="1" value="0" required>
+                </p>
+                <p>
+                    <label for="logbook-elevation">Höhenmeter (m)</label><br>
+                    <input id="logbook-elevation" name="verticalMeters" type="number" min="0" step="1" value="0"
+                        required>
+                </p>
+                <p>
+                    <label for="logbook-color">Pistenfarbe (optional)</label><br>
+                    <select id="logbook-color" name="color">
+                        <option value="">Keine Angabe</option>
+                        <option value="Blau">Blau</option>
+                        <option value="Rot">Rot</option>
+                        <option value="Schwarz">Schwarz</option>
+                        <option value="Gemischt">Gemischt</option>
+                    </select>
+                </p>
+                <p>
+                    <label for="logbook-note">Notiz (optional)</label><br>
+                    <textarea id="logbook-note" name="note" rows="3" maxlength="1000"></textarea>
+                </p>
+                <button id="logbook-submit" type="submit">Logbucheintrag speichern</button>
+                <button id="logbook-cancel" type="button" hidden>Bearbeiten abbrechen</button>
+            </form>
+            <h3>Deine Auswertung</h3>
+            <ul id="logbook-stats"></ul>
+            <h3>Einträge</h3>
+            <ul id="logbook-list"></ul>
+        </section>
+
+        <section class="app-section" aria-labelledby="backup-heading">
+            <h2 id="backup-heading">Sichern &amp; übertragen</h2>
+            <p>Die Daten werden auf diesem Gerät im Browser gespeichert. Mit dem JSON-Text kannst du sie sichern oder
+                auf einem anderen Gerät importieren.</p>
+            <p>
+                <button id="json-export" type="button">JSON-Export erstellen</button>
+            </p>
+            <p>
+                <label for="json-data">JSON-Export oder zu importierende Daten</label><br>
+                <textarea id="json-data" rows="12" cols="70" spellcheck="false" aria-describedby="json-help"></textarea>
+            </p>
+            <p id="json-help">Beim Import werden die vorhandenen Daten durch den Inhalt des Textfelds ersetzt.</p>
+            <button id="json-import" type="button">JSON importieren</button>
+        </section>
+    </main>
+
+    <script>
+        'use strict';
+
+        const STORAGE_KEY = 'ski-begleiter-data-v1';
+        const defaultPackingItems = [
+            'Ski und Stöcke', 'Helm', 'Skibrille', 'Handschuhe', 'Schichtkleidung',
+            'Sonnencreme', 'Trinken und Jause', 'Skipass'
+        ];
+        const statusElement = document.querySelector('#app-status');
+        const searchStatusElement = document.querySelector('#resort-search-status');
+        let resortCatalog = [];
+        let skiDataById = new Map();
+        let selectedResortId = null;
+
+        function createId() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+            return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        }
+
+        function createInitialState() {
+            return {
+                version: 1,
+                resorts: [],
+                skiDays: [],
+                packingItems: defaultPackingItems.map((label) => ({
+                    id: createId(),
+                    label,
+                    checked: false
+                })),
+                logbook: []
+            };
+        }
+
+        function isObject(value) {
+            return value !== null && typeof value === 'object' && !Array.isArray(value);
+        }
+
+        function isFiniteNumber(value) {
+            return typeof value === 'number' && Number.isFinite(value);
+        }
+
+        function isText(value) {
+            return typeof value === 'string';
+        }
+
+        function isDate(value) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+            const date = new Date(`${value}T00:00:00Z`);
+            return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+        }
+
+        function migrateState(value) {
+            if (!isObject(value) || !Array.isArray(value.skiDays)) return value;
+            return {
+                ...value,
+                skiDays: value.skiDays.map((day) => {
+                    if (!isObject(day) || ('openPistes' in day && 'totalPistes' in day)) return day;
+                    return {
+                        id: day.id,
+                        date: day.date,
+                        resortId: day.resortId,
+                        snowCm: day.snowCm,
+                        sunshine: day.sunshine,
+                        windKmh: day.windKmh,
+                        visibility: day.visibility,
+                        openLifts: day.openLifts,
+                        totalLifts: day.totalLifts,
+                        openPistes: null,
+                        totalPistes: null,
+                        note: day.note
+                    };
+                })
+            };
+        }
+
+        function validateState(value) {
+            if (!isObject(value) || value.version !== 1 ||
+                !Array.isArray(value.resorts) || !Array.isArray(value.skiDays) ||
+                !Array.isArray(value.packingItems) || !Array.isArray(value.logbook)) {
+                throw new Error('Das JSON hat nicht das erwartete Format (Version 1).');
+            }
+
+            const validResorts = value.resorts.every((item) =>
+                isObject(item) && isText(item.id) && isText(item.name) &&
+                item.name.trim() !== '' && isText(item.region) &&
+                item.region.trim() !== '' && isFiniteNumber(item.altitude) && item.altitude >= 0
+            );
+            if (!validResorts) throw new Error('Mindestens ein Skigebiet ist ungültig.');
+            const resortIds = new Set(value.resorts.map((item) => item.id));
+            if (resortIds.size !== value.resorts.length) throw new Error('Skigebiets-IDs müssen eindeutig sein.');
+            const validSkiDays = value.skiDays.every((item) =>
+                isObject(item) && isText(item.id) && isDate(item.date) &&
+                isText(item.resortId) && resortIds.has(item.resortId) &&
+                isFiniteNumber(item.snowCm) && item.snowCm >= 0 &&
+                isFiniteNumber(item.sunshine) && item.sunshine >= 1 && item.sunshine <= 5 &&
+                isFiniteNumber(item.windKmh) && item.windKmh >= 0 &&
+                isFiniteNumber(item.visibility) && item.visibility >= 1 && item.visibility <= 5 &&
+                isFiniteNumber(item.openLifts) && item.openLifts >= 0 &&
+                isFiniteNumber(item.totalLifts) && item.totalLifts > 0 && item.openLifts <= item.totalLifts &&
+                ((item.openPistes === null && item.totalPistes === null) ||
+                    (Number.isInteger(item.openPistes) && item.openPistes >= 0 &&
+                        Number.isInteger(item.totalPistes) && item.totalPistes > 0 &&
+                        item.openPistes <= item.totalPistes)) &&
+                isText(item.note)
+            );
+            const validPackingItems = value.packingItems.every((item) =>
+                isObject(item) && isText(item.id) && isText(item.label) && item.label.trim() !== '' &&
+                typeof item.checked === 'boolean'
+            );
+            const validLogbook = value.logbook.every((item) =>
+                isObject(item) && isText(item.id) && isDate(item.date) &&
+                isText(item.resortId) && resortIds.has(item.resortId) &&
+                isFiniteNumber(item.descents) && item.descents >= 0 &&
+                isFiniteNumber(item.verticalMeters) && item.verticalMeters >= 0 &&
+                isText(item.color) && isText(item.note)
+            );
+
+            if (!validResorts || !validSkiDays || !validPackingItems || !validLogbook) {
+                throw new Error('Mindestens ein JSON-Eintrag ist unvollständig oder ungültig.');
+            }
+            for (const [items, name] of [
+                [value.skiDays, 'Skitage'],
+                [value.packingItems, 'Packlistenpunkte'],
+                [value.logbook, 'Logbucheinträge']
+            ]) {
+                if (new Set(items.map((item) => item.id)).size !== items.length) {
+                    throw new Error(`IDs der ${name} müssen eindeutig sein.`);
+                }
+            }
+            return value;
+        }
+
+        let state = createInitialState();
+        let storageWarning = '';
+        try {
+            const savedData = window.localStorage.getItem(STORAGE_KEY);
+            if (savedData) state = validateState(migrateState(JSON.parse(savedData)));
+        } catch (error) {
+            storageWarning = `Gespeicherte Daten konnten nicht geladen werden: ${error.message}`;
+        }
+
+        function setStatus(message) {
+            statusElement.textContent = message;
+        }
+
+        function saveState(message) {
+            try {
+                window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                setStatus(message);
+                return true;
+            } catch (error) {
+                setStatus(`Änderung nur für diese Sitzung übernommen; lokales Speichern fehlgeschlagen: ${error.message}`);
+                return false;
+            }
+        }
+
+        function makeElement(tag, text) {
+            const element = document.createElement(tag);
+            if (text !== undefined) element.textContent = text;
+            return element;
+        }
+
+        function getResortName(resortId) {
+            const resort = state.resorts.find((item) => item.id === resortId);
+            return resort ? resort.name : 'Unbekanntes Gebiet';
+        }
+
+        function makeActionButton(label, action, id, accessibleName) {
+            const button = makeElement('button', label);
+            button.type = 'button';
+            button.addEventListener('click', () => action(id));
+            if (accessibleName) button.setAttribute('aria-label', accessibleName);
+            return button;
+        }
+
+        function updateResortOptions() {
+            for (const select of [
+                document.querySelector('#ski-day-resort'),
+                document.querySelector('#logbook-resort')
+            ]) {
+                const selectedValue = select.value;
+                select.replaceChildren();
+                const prompt = makeElement('option', state.resorts.length ? 'Gebiet auswählen' : 'Zuerst ein Skigebiet anlegen');
+                prompt.value = '';
+                select.append(prompt);
+                for (const resort of state.resorts) {
+                    const option = makeElement('option', `${resort.name} – ${resort.region}`);
+                    option.value = resort.id;
+                    select.append(option);
+                }
+                select.value = state.resorts.some((item) => item.id === selectedValue) ? selectedValue : '';
+                select.disabled = state.resorts.length === 0;
+            }
+        }
+
+        function renderResorts() {
+            const list = document.querySelector('#resort-list');
+            list.replaceChildren();
+            if (!state.resorts.length) {
+                list.append(makeElement('li', 'Noch keine Skigebiete angelegt.'));
+                return;
+            }
+            for (const resort of state.resorts) {
+                const row = makeElement('li');
+                const details = `${resort.name} – ${resort.region}${resort.altitude ? `, bis ${resort.altitude} m` : ''}`;
+                row.append(makeElement('span', details), document.createTextNode(' '));
+                row.append(
+                    makeActionButton('Bearbeiten', editResort, resort.id, `${resort.name} bearbeiten`),
+                    document.createTextNode(' '),
+                    makeActionButton('Löschen', deleteResort, resort.id, `${resort.name} löschen`)
+                );
+                list.append(row);
+            }
+        }
+
+        function calculateRating(day) {
+            const snowScore = Math.min(5, 3 + day.snowCm / 20);
+            const windScore = Math.max(1, 5 - day.windKmh / 20);
+            const weatherScore = (snowScore + day.sunshine + windScore + day.visibility) / 4;
+            const liftScore = 1 + 4 * Math.min(1, day.openLifts / day.totalLifts);
+            const pisteScore = isFiniteNumber(day.openPistes) && isFiniteNumber(day.totalPistes)
+                ? 1 + 4 * Math.min(1, day.openPistes / day.totalPistes)
+                : liftScore;
+            const operationsScore = (liftScore + pisteScore) / 2;
+            return Math.round((weatherScore * 0.6 + operationsScore * 0.4) * 10) / 10;
+        }
+
+        function renderSkiDays() {
+            const list = document.querySelector('#ski-day-list');
+            list.replaceChildren();
+            const days = [...state.skiDays].sort((a, b) => b.date.localeCompare(a.date));
+            if (!days.length) {
+                const row = makeElement('tr');
+                const cell = makeElement('td', 'Noch keine Skitage gespeichert.');
+                cell.colSpan = 6;
+                row.append(cell);
+                list.append(row);
+                return;
+            }
+            for (const day of days) {
+                const row = makeElement('tr');
+                const rating = calculateRating(day);
+                const cells = [
+                    day.date,
+                    getResortName(day.resortId),
+                    `${day.snowCm} cm Neuschnee · Sonne ${day.sunshine}/5 · Wind ${day.windKmh} km/h · Sicht ${day.visibility}/5`,
+                    `${day.openLifts}/${day.totalLifts} Lifte · ${day.openPistes === null ? 'k.A.' : `${day.openPistes}/${day.totalPistes} Pisten`}`,
+                    `${rating.toFixed(1)}/5`
+                ];
+                for (const value of cells) row.append(makeElement('td', value));
+                const actions = makeElement('td');
+                actions.append(
+                    makeActionButton('Bearbeiten', editSkiDay, day.id, `${day.date} bearbeiten`),
+                    document.createTextNode(' '),
+                    makeActionButton('Löschen', deleteSkiDay, day.id, `${day.date} löschen`)
+                );
+                row.append(actions);
+                list.append(row);
+            }
+        }
+
+        function renderPackingList() {
+            const list = document.querySelector('#packing-list');
+            list.replaceChildren();
+            for (const item of state.packingItems) {
+                const row = makeElement('li');
+                const checkbox = makeElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = item.checked;
+                checkbox.id = `packing-${item.id}`;
+                checkbox.setAttribute('aria-label', `${item.label} eingepackt`);
+                checkbox.addEventListener('change', () => {
+                    item.checked = checkbox.checked;
+                    saveState('Packliste aktualisiert.');
+                });
+                const label = makeElement('label', item.label);
+                label.htmlFor = checkbox.id;
+                row.append(checkbox, label, document.createTextNode(' '));
+                row.append(makeActionButton('Löschen', deletePackingItem, item.id, `${item.label} löschen`));
+                list.append(row);
+            }
+        }
+
+        function renderLogbook() {
+            const stats = document.querySelector('#logbook-stats');
+            const list = document.querySelector('#logbook-list');
+            stats.replaceChildren();
+            list.replaceChildren();
+            const totalDescents = state.logbook.reduce((sum, item) => sum + item.descents, 0);
+            const totalElevation = state.logbook.reduce((sum, item) => sum + item.verticalMeters, 0);
+            const resortCounts = new Map();
+            for (const entry of state.logbook) {
+                resortCounts.set(entry.resortId, (resortCounts.get(entry.resortId) || 0) + 1);
+            }
+            let favoriteResort = 'Noch kein Favorit';
+            if (resortCounts.size) {
+                const favoriteId = [...resortCounts.entries()]
+                    .sort((a, b) => b[1] - a[1] || getResortName(a[0]).localeCompare(getResortName(b[0])))[0][0];
+                favoriteResort = `${getResortName(favoriteId)} (${resortCounts.get(favoriteId)} ${resortCounts.get(favoriteId) === 1 ? 'Tag' : 'Tage'})`;
+            }
+            for (const value of [
+                `Skitage im Logbuch: ${state.logbook.length}`,
+                `Abfahrten insgesamt: ${totalDescents}`,
+                `Höhenmeter insgesamt: ${totalElevation} m`,
+                `Lieblingsgebiet: ${favoriteResort}`
+            ]) stats.append(makeElement('li', value));
+
+            const entries = [...state.logbook].sort((a, b) => b.date.localeCompare(a.date));
+            if (!entries.length) {
+                list.append(makeElement('li', 'Noch keine Skitage im Logbuch.'));
+                return;
+            }
+            for (const entry of entries) {
+                const row = makeElement('li');
+                const summary = `${entry.date} – ${getResortName(entry.resortId)}: ${entry.descents} Abfahrten, ${entry.verticalMeters} Höhenmeter${entry.color ? `, ${entry.color}e Piste` : ''}${entry.note ? ` — ${entry.note}` : ''}`;
+                row.append(makeElement('span', summary), document.createTextNode(' '));
+                row.append(
+                    makeActionButton('Bearbeiten', editLogbookEntry, entry.id, `${entry.date} bearbeiten`),
+                    document.createTextNode(' '),
+                    makeActionButton('Löschen', deleteLogbookEntry, entry.id, `${entry.date} löschen`)
+                );
+                list.append(row);
+            }
+        }
+
+        function render() {
+            updateResortOptions();
+            renderResorts();
+            renderSkiDays();
+            renderPackingList();
+            renderLogbook();
+            renderResortSearchResults();
+        }
+
+        function normalizeSearchText(value) {
+            return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('de');
+        }
+
+        function formatDataValue(value, unit = '') {
+            return typeof value === 'number' && Number.isFinite(value) ? `${value}${unit}` : 'k.A.';
+        }
+
+        function describeAvailability(open, total, label, unit = label) {
+            if (isFiniteNumber(open) && isFiniteNumber(total)) {
+                return `${open} / ${total} ${unit} offen`;
+            }
+            if (isFiniteNumber(open)) return `${open} ${unit} offen; Gesamtzahl nicht verfügbar`;
+            return `${label} aktuell nicht verfügbar`;
+        }
+
+        function getCoverageTier(data) {
+            if (!data || data.active === false) return 'inactive';
+            const staleFields = new Set(Array.isArray(data.stale_fields) ? data.stale_fields : []);
+            const isFresh = (field) => data[field] !== null && data[field] !== undefined &&
+                !staleFields.has(field);
+            const liftsFull = isFresh('lifts_open') && isFresh('lifts_total');
+            const pistesFull = isFresh('pistes_open_count') && isFresh('pistes_total_count');
+            if (liftsFull && pistesFull) return 'live_full';
+            if (['status', 'lifts_open', 'lifts_total', 'pistes_open_count', 'pistes_total_count']
+                .some(isFresh)) return 'live_partial';
+            return 'weather_only';
+        }
+
+        function hasFullLiveData(resort) {
+            if (!isObject(resort) || resort.active === false || resort.source_status === 'error') {
+                return false;
+            }
+            const staleFields = new Set(Array.isArray(resort.stale_fields) ? resort.stale_fields : []);
+            const isFresh = (field) => resort[field] !== null && resort[field] !== undefined &&
+                !staleFields.has(field);
+            const currentStatus = isFresh('status') && isText(resort.status) && resort.status.trim() !== '';
+            const freshLiftPair = isFresh('lifts_open') && isFresh('lifts_total');
+            const freshPistePair = isFresh('pistes_open_count') && isFresh('pistes_total_count');
+            return currentStatus && (freshLiftPair || freshPistePair);
+        }
+
+        function coverageLabel(tier) {
+            return {
+                live_full: 'Live – vollständig',
+                live_partial: 'Live – teilweise',
+                weather_only: 'Nur Wetter & Offizielle Seite',
+                inactive: 'Inaktiv'
+            }[tier] || 'Datenabdeckung unbekannt';
+        }
+
+        function appendStaleHint(container, data) {
+            const staleFields = data && Array.isArray(data.stale_fields) ? data.stale_fields : [];
+            if (!staleFields.length) return;
+            const labels = {
+                status: 'Betriebsstatus',
+                lifts_open: 'offene Lifte',
+                lifts_total: 'Gesamtzahl Lifte',
+                pistes_open_count: 'offene Pisten',
+                pistes_total_count: 'Gesamtzahl Pisten'
+            };
+            const hint = makeElement('small',
+                `Zwischengespeichert: ${staleFields.map((field) => labels[field] || field).join(', ')}.`);
+            hint.className = 'stale-hint';
+            container.append(hint);
+        }
+
+        function makeStatusPageLink(url, label = 'Statusseite') {
+            if (!isText(url)) return null;
+            let parsedUrl;
+            try {
+                parsedUrl = new URL(url, window.location.href);
+            } catch {
+                return null;
+            }
+            if (parsedUrl.protocol !== 'https:') return null;
+            const link = makeElement('a', label);
+            link.href = parsedUrl.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            return link;
+        }
+
+        function makeOfficialPageLink(data, resort, label = 'Zur offiziellen Webseite') {
+            const urls = [
+                data && data.website_url,
+                resort && resort.website_url,
+                data && data.status_url,
+                resort && resort.status_url
+            ];
+            for (const url of urls) {
+                const link = makeStatusPageLink(url, label);
+                if (link) return link;
+            }
+            return null;
+        }
+
+        function makeBackToOverviewLink() {
+            const link = makeElement('a', 'Zurück zur Übersicht');
+            link.href = window.location.pathname;
+            return link;
+        }
+
+        function appendSourcePageLink(container, data, resort, preferWebsite = false) {
+            const statusUrl = data && data.status_url;
+            const websiteUrl = data && data.website_url ? data.website_url : resort.website_url;
+            const link = preferWebsite
+                ? makeOfficialPageLink(data, resort, 'Offizielle Seite')
+                : statusUrl
+                    ? makeStatusPageLink(statusUrl, 'Statusseite')
+                    : makeStatusPageLink(websiteUrl, 'Website / Infoseite');
+            if (link) {
+                container.append(link);
+            }
+        }
+
+        function appendAvailabilityMetric(list, label, open, total, unit, statusUrl, websiteUrl) {
+            const detail = makeElement('dd');
+            detail.append(document.createTextNode(describeAvailability(open, total, label, unit)));
+            if (!isFiniteNumber(open) || !isFiniteNumber(total)) {
+                detail.append(document.createTextNode(' · '));
+                const link = statusUrl
+                    ? makeStatusPageLink(statusUrl, 'Statusseite')
+                    : makeStatusPageLink(websiteUrl, 'Website / Infoseite');
+                detail.append(link || document.createTextNode('Kein Link hinterlegt.'));
+            }
+            list.append(makeElement('dt', label), detail);
+        }
+
+        function isFreshField(data, field) {
+            const staleFields = data && Array.isArray(data.stale_fields) ? data.stale_fields : [];
+            return data && data[field] !== null && data[field] !== undefined &&
+                !staleFields.includes(field);
+        }
+
+        function makeProgressMetric(data, label, openField, totalField, unit) {
+            if (!isFreshField(data, openField) || !isFreshField(data, totalField)) return null;
+            const open = data[openField];
+            const total = data[totalField];
+            if (!isFiniteNumber(open) || !isFiniteNumber(total) || total <= 0) return null;
+
+            const row = makeElement('div');
+            row.className = 'meter-row';
+            const heading = makeElement('div');
+            heading.className = 'meter-row__head';
+            heading.append(makeElement('span', label));
+            const value = makeElement('span', `${open} / ${total} ${unit}`);
+            value.className = 'meter-row__value';
+            heading.append(value);
+            const track = makeElement('div');
+            track.className = 'meter-track';
+            track.setAttribute('role', 'progressbar');
+            track.setAttribute('aria-label', `${label} geöffnet`);
+            track.setAttribute('aria-valuemin', '0');
+            track.setAttribute('aria-valuemax', String(total));
+            track.setAttribute('aria-valuenow', String(open));
+            const fill = makeElement('span');
+            fill.className = 'meter-fill';
+            fill.style.width = `${Math.max(0, Math.min(100, (open / total) * 100))}%`;
+            track.append(fill);
+            row.append(heading, track);
+            return row;
+        }
+
+        function makeWeatherBlock(data) {
+            const weather = makeElement('div');
+            weather.className = 'weather-strip';
+            const addChip = (field, label, unit = '') => {
+                if (!isFreshField(data, field)) return;
+                const value = data[field];
+                if (typeof value !== 'string' && !isFiniteNumber(value)) return;
+                if (typeof value === 'string' && !value.trim()) return;
+                weather.append(makeElement('span', `${label ? `${label} ` : ''}${value}${unit}`));
+            };
+            addChip('weather', '', '');
+            addChip('temp_c', 'Temperatur', ' °C');
+            addChip('wind', 'Wind', ' km/h');
+            addChip('new_snow_cm', 'Neuschnee', ' cm');
+            return weather.childElementCount ? weather : null;
+        }
+
+        function makeRedirectLink(resort, data) {
+            const websiteUrl = resort.website_url || (data && data.website_url);
+            const link = makeStatusPageLink(websiteUrl, 'Zur offiziellen Webseite') ||
+                makeBackToOverviewLink();
+            link.className = 'redirect-link';
+            return link;
+        }
+
+        function isResortInPlanner(resort) {
+            const name = normalizeSearchText(resort.name);
+            const region = normalizeSearchText(resort.region);
+            return state.resorts.some((item) =>
+                item.id === resort.id ||
+                (normalizeSearchText(item.name) === name && normalizeSearchText(item.region) === region)
+            );
+        }
+
+        function findPlannerResort(resort) {
+            const name = normalizeSearchText(resort.name);
+            const region = normalizeSearchText(resort.region);
+            return state.resorts.find((item) =>
+                item.id === resort.id ||
+                (normalizeSearchText(item.name) === name && normalizeSearchText(item.region) === region)
+            );
+        }
+
+        function ensurePlannerResort(resort) {
+            const existing = findPlannerResort(resort);
+            if (existing) return existing;
+            const plannerResort = {
+                id: resort.id,
+                name: resort.name,
+                region: resort.region,
+                altitude: 0
+            };
+            state.resorts.push(plannerResort);
+            render();
+            saveState(`${resort.name} wurde zum Planer hinzugefügt.`);
+            return plannerResort;
+        }
+
+        function addCatalogResort(resort) {
+            selectedResortId = resort.id;
+            if (!isResortInPlanner(resort)) ensurePlannerResort(resort);
+            render();
+            if (isResortInPlanner(resort)) setStatus(`${resort.name} ist im Planer verfügbar.`);
+        }
+
+        function formatTimestamp(value) {
+            if (!value) return 'nicht verfügbar';
+            const date = new Date(value);
+            return Number.isNaN(date.valueOf())
+                ? value
+                : new Intl.DateTimeFormat('de-AT', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short'
+                }).format(date);
+        }
+
+        function renderSelectedResortDetails() {
+            const panel = document.querySelector('#resort-details');
+            const resort = resortCatalog.find((item) => item.id === selectedResortId);
+            if (!resort) {
+                panel.hidden = true;
+                return;
+            }
+
+            const data = skiDataById.get(resort.id);
+            const inactive = data && data.active === false;
+            const tier = getCoverageTier(data);
+            const hasLiveData = hasFullLiveData(data);
+            const liveUnavailable = !inactive && !hasLiveData;
+            panel.hidden = false;
+            document.querySelector('#resort-details-heading').textContent = resort.name;
+            const list = document.querySelector('#resort-live-data');
+            list.replaceChildren();
+
+            const values = [
+                ['Region', resort.region],
+                ['Ort', resort.location || resort.region],
+                ['Betriebsstatus', inactive ? 'Kein aktiver Liftbetrieb / Archiv-Link' : liveUnavailable ? 'Keine vollständigen aktuellen Live-Werte' : data && data.status ? data.status : 'k.A.'],
+                ['Datenabdeckung', liveUnavailable ? 'Offizielle Webseite' : coverageLabel(tier)]
+            ];
+            if (!inactive) {
+                values.push(
+                    ['Schneehöhe Tal', formatDataValue(data && data.snow_valley_cm, ' cm')],
+                    ['Schneehöhe Berg', formatDataValue(data && data.snow_mountain_cm, ' cm')],
+                    ['Neuschnee (24 h)', formatDataValue(data && data.new_snow_cm, ' cm')],
+                    ['Wetter', data && data.weather ? data.weather : 'k.A.'],
+                    ['Temperatur', formatDataValue(data && data.temp_c, ' °C')],
+                    ['Wind', formatDataValue(data && data.wind, ' km/h')],
+                    ['Letzter Datenabruf', formatTimestamp(data && data.updated_at)]
+                );
+            }
+            for (const [label, value] of values) {
+                list.append(makeElement('dt', label), makeElement('dd', value));
+            }
+            const statusUrl = data && data.status_url ? data.status_url : resort.status_url;
+            const websiteUrl = data && data.website_url ? data.website_url : resort.website_url;
+            if (inactive) {
+                const sourceLink = makeElement('dd');
+                appendSourcePageLink(sourceLink, data, resort);
+                if (sourceLink.childNodes.length) {
+                    list.append(makeElement('dt', 'Archiv / Infoseite'), sourceLink);
+                }
+            } else if (liveUnavailable) {
+                const sourceLink = makeElement('dd');
+                appendSourcePageLink(sourceLink, data, resort, true);
+                if (sourceLink.childNodes.length) {
+                    list.append(makeElement('dt', 'Offizielle Webseite'), sourceLink);
+                }
+            } else {
+                appendAvailabilityMetric(
+                    list,
+                    'Geöffnete Lifte',
+                    data && data.lifts_open,
+                    data && data.lifts_total,
+                    'Lifte',
+                    statusUrl,
+                    websiteUrl
+                );
+                appendAvailabilityMetric(
+                    list,
+                    'Pistenanzahl',
+                    data && data.pistes_open_count,
+                    data && data.pistes_total_count,
+                    'Pisten',
+                    statusUrl,
+                    websiteUrl
+                );
+            }
+
+            const warningElement = document.querySelector('#resort-details-warning');
+            warningElement.replaceChildren();
+            if (liveUnavailable) {
+                warningElement.textContent =
+                    'Für dieses Gebiet sind keine vollständigen aktuellen Lift-/Pistenwerte verfügbar.';
+            } else {
+                const warnings = data && Array.isArray(data.warnings) ? data.warnings : [];
+                warningElement.textContent = warnings.length
+                    ? warnings.join(' ')
+                    : 'Keine zusätzlichen Datenquellen-Hinweise.';
+            }
+            appendStaleHint(warningElement, data);
+            if (!hasLiveData && !makeOfficialPageLink(data, resort)) {
+                warningElement.append(document.createTextNode(' '), makeBackToOverviewLink());
+            }
+            document.querySelector('#resort-logbook-action').disabled = !data;
+            document.querySelector('#resort-ski-day-action').disabled = !hasLiveData;
+        }
+
+        function renderRegionFilter() {
+            const select = document.querySelector('#resort-region-filter');
+            const selectedValue = select.value;
+            const regions = [...new Set(resortCatalog.flatMap((resort) =>
+                resort.region.split(/\s*\/\s*/).filter(Boolean)
+            ))]
+                .sort((a, b) => a.localeCompare(b, 'de'));
+            select.replaceChildren(makeElement('option', 'Alle Regionen'));
+            select.firstElementChild.value = '';
+            for (const region of regions) {
+                const option = makeElement('option', region);
+                option.value = region;
+                select.append(option);
+            }
+            select.value = regions.includes(selectedValue) ? selectedValue : '';
+        }
+
+        function renderResortSearchResults() {
+            if (!searchStatusElement) return;
+            const list = document.querySelector('#resort-search-results');
+            list.replaceChildren();
+            if (!resortCatalog.length) return;
+
+            const query = normalizeSearchText(document.querySelector('#resort-search').value.trim());
+            const selectedRegion = document.querySelector('#resort-region-filter').value;
+            const coverageFilter = document.querySelector('#resort-coverage-filter').value;
+
+            const matches = resortCatalog.filter((resort) =>
+                (!query || normalizeSearchText(`${resort.name} ${resort.region} ${resort.location || ''}`).includes(query)) &&
+                (!selectedRegion || resort.region.split(/\s*\/\s*/).includes(selectedRegion)) &&
+                (coverageFilter === 'all' ||
+                    (coverageFilter === 'weather_only'
+                        ? resort.active !== false && !hasFullLiveData(skiDataById.get(resort.id))
+                        : hasFullLiveData(skiDataById.get(resort.id))))
+            );
+            if (coverageFilter === 'live') {
+                const fullCount = matches.filter((resort) =>
+                    getCoverageTier(skiDataById.get(resort.id)) === 'live_full'
+                ).length;
+                const partialCount = matches.length - fullCount;
+                searchStatusElement.textContent =
+                    `${matches.length} Live-Gebiete (${fullCount} vollständig, ${partialCount} teilweise).`;
+            } else {
+                const label = coverageFilter === 'weather_only' ? 'Wetter-&-Info-Gebiete' : 'Skigebiete';
+                searchStatusElement.textContent = matches.length
+                    ? `${matches.length} ${label} gefunden.`
+                    : 'Keine passenden Skigebiete gefunden.';
+            }
+
+            for (const resort of matches) {
+                const row = makeElement('li');
+                const liveData = skiDataById.get(resort.id);
+                const tier = getCoverageTier(liveData);
+                const hasLiveData = hasFullLiveData(liveData);
+                row.className = `resort-card ${hasLiveData ? 'resort-card--live' : 'resort-card--redirect'}`;
+
+                const top = makeElement('div');
+                top.className = 'resort-card__top';
+                const identity = makeElement('div');
+                identity.className = 'resort-card__identity';
+                const name = makeElement('h3', resort.name);
+                name.className = 'resort-card__name';
+                const region = makeElement('p', resort.region);
+                region.className = 'resort-card__region';
+                identity.append(name, region);
+                const badge = makeElement('span', hasLiveData ? liveData.status : 'Extern');
+                const badgeState = {
+                    offen: 'open',
+                    geschlossen: 'closed',
+                    teilweise: 'partial'
+                }[liveData && liveData.status] || 'partial';
+                badge.className = `status-badge status-badge--${hasLiveData ? badgeState : 'external'}`;
+                top.append(identity, badge);
+                row.append(top);
+
+                if (!hasLiveData) {
+                    row.append(makeRedirectLink(resort, liveData));
+                    list.append(row);
+                    continue;
+                }
+
+                const metrics = makeElement('div');
+                metrics.className = 'metrics-block';
+                const liftMetric = makeProgressMetric(
+                    liveData, 'Lifte', 'lifts_open', 'lifts_total', 'Lifte'
+                );
+                const pisteMetric = makeProgressMetric(
+                    liveData, 'Pisten', 'pistes_open_count', 'pistes_total_count', 'Pisten'
+                );
+                if (liftMetric) metrics.append(liftMetric);
+                if (pisteMetric) metrics.append(pisteMetric);
+                if (metrics.childElementCount) row.append(metrics);
+
+                const weather = makeWeatherBlock(liveData);
+                if (weather) row.append(weather);
+
+                const staleNote = makeElement('div');
+                staleNote.className = 'stale-note';
+                appendStaleHint(staleNote, liveData);
+                if (staleNote.childElementCount) row.append(staleNote);
+
+                const actions = makeElement('div');
+                actions.className = 'resort-card__actions';
+                const detailsButton = makeElement('button', 'Details anzeigen');
+                detailsButton.type = 'button';
+                detailsButton.className = 'button button--primary';
+                detailsButton.addEventListener('click', () => {
+                    selectedResortId = resort.id;
+                    renderSelectedResortDetails();
+                });
+                const addButton = makeElement(
+                    'button',
+                    isResortInPlanner(resort) ? 'Bereits im Planer' : 'Zum Planer hinzufügen'
+                );
+                addButton.type = 'button';
+                addButton.className = 'button button--secondary';
+                addButton.disabled = isResortInPlanner(resort);
+                addButton.addEventListener('click', () => addCatalogResort(resort));
+                actions.append(detailsButton, addButton);
+                const websiteLink = makeOfficialPageLink(liveData, resort, 'Offizielle Webseite');
+                if (websiteLink) {
+                    websiteLink.className = 'card-link';
+                    actions.append(websiteLink);
+                }
+                row.append(actions);
+                list.append(row);
+            }
+            renderSelectedResortDetails();
+        }
+
+        async function loadResortSearchData() {
+            try {
+                const response = await fetch('ski_data.json');
+                if (!response.ok) throw new Error(`ski_data.json konnte nicht geladen werden (${response.status}).`);
+                const skiData = await response.json();
+                if (!skiData || !Array.isArray(skiData.resorts) ||
+                    !skiData.resorts.every((item) =>
+                        isObject(item) && isText(item.id) && isText(item.name) && isText(item.region) &&
+                        isText(item.source_status) && typeof item.active === 'boolean'
+                    )) {
+                    throw new Error('ski_data.json hat ein ungültiges Format.');
+                }
+
+                resortCatalog = skiData.resorts;
+                skiDataById = new Map(resortCatalog.map((item) => [item.id, item]));
+                const routeParams = new URLSearchParams(window.location.search);
+                const hashParams = new URLSearchParams(window.location.hash.slice(1));
+                const directResortId = routeParams.get('resort') || hashParams.get('resort');
+                const directResort = resortCatalog.find((item) => item.id === directResortId);
+                if (directResort) {
+                    selectedResortId = directResort.id;
+                    if (!hasFullLiveData(directResort)) {
+                        const officialLink = makeOfficialPageLink(directResort, directResort);
+                        if (officialLink) {
+                            window.location.replace(officialLink.href);
+                            return;
+                        }
+                    }
+                }
+                const coverageCounts = resortCatalog.reduce((counts, resort) => {
+                    const tier = getCoverageTier(resort);
+                    if (tier in counts) counts[tier] += 1;
+                    return counts;
+                }, { live_full: 0, live_partial: 0, weather_only: 0, inactive: 0 });
+                document.querySelector('#ski-data-generated-at').textContent =
+                    `Datenstand: ${formatTimestamp(skiData.generated_at)} · ` +
+                    `${coverageCounts.live_full} vollständig, ${coverageCounts.live_partial} teilweise live, ` +
+                    `${coverageCounts.weather_only} Wetter & Info, ${coverageCounts.inactive} inaktiv.`;
+                renderRegionFilter();
+                renderResortSearchResults();
+                if (selectedResortId) renderSelectedResortDetails();
+                setStatus('Live-Daten und Skigebietskatalog wurden geladen.');
+            } catch (error) {
+                const fileMessage = window.location.protocol === 'file:'
+                    ? ' Die HTML-Datei wurde direkt über file:// geöffnet. Starte einen lokalen Webserver oder verwende die GitHub-Pages-Adresse.'
+                    : '';
+                searchStatusElement.textContent = `Skigebietsdaten konnten nicht geladen werden: ${error.message}.${fileMessage}`;
+                document.querySelector('#ski-data-generated-at').textContent = 'Datenstand nicht verfügbar.';
+                setStatus('Live-Daten konnten nicht geladen werden.');
+            }
+        }
+
+        document.querySelector('#resort-search').addEventListener('input', renderResortSearchResults);
+        document.querySelector('#resort-region-filter').addEventListener('change', renderResortSearchResults);
+        document.querySelector('#resort-coverage-filter').addEventListener('change', renderResortSearchResults);
+
+        function localToday() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+        }
+
+        document.querySelector('#resort-logbook-action').addEventListener('click', () => {
+            const resort = resortCatalog.find((item) => item.id === selectedResortId);
+            if (!resort) return;
+            const plannerResort = ensurePlannerResort(resort);
+            document.querySelector('#logbook-resort').value = plannerResort.id;
+            const date = document.querySelector('#logbook-date');
+            if (!date.value) date.value = localToday();
+            document.querySelector('#logbook-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setStatus(`${resort.name} wurde für einen neuen Logbucheintrag vorbereitet.`);
+        });
+
+        document.querySelector('#resort-ski-day-action').addEventListener('click', () => {
+            const resort = resortCatalog.find((item) => item.id === selectedResortId);
+            if (!resort) return;
+            const data = skiDataById.get(resort.id);
+            if (!data) return;
+            const plannerResort = ensurePlannerResort(resort);
+            document.querySelector('#ski-day-resort').value = plannerResort.id;
+            const date = document.querySelector('#ski-day-date');
+            if (!date.value) date.value = localToday();
+
+            const setNumber = (selector, value) => {
+                if (isFiniteNumber(value)) document.querySelector(selector).value = value;
+            };
+            setNumber('#snowfall', data.new_snow_cm);
+            setNumber('#wind', data.wind);
+            if (isFiniteNumber(data.lifts_open) && isFiniteNumber(data.lifts_total) &&
+                data.lifts_total > 0 && data.lifts_open <= data.lifts_total) {
+                setNumber('#open-lifts', data.lifts_open);
+                setNumber('#total-lifts', data.lifts_total);
+            }
+            if (isFiniteNumber(data.pistes_open_count) && isFiniteNumber(data.pistes_total_count) &&
+                data.pistes_total_count > 0 && data.pistes_open_count <= data.pistes_total_count) {
+                setNumber('#open-pistes', data.pistes_open_count);
+                setNumber('#total-pistes', data.pistes_total_count);
+            }
+            document.querySelector('#ski-day-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setStatus(`${resort.name}: verfügbare Live-Werte wurden in den Skitag übernommen. Prüfe fehlende Werte vor dem Speichern.`);
+        });
+
+        function resetForm(form, idField, submitButton, defaultText, cancelButton) {
+            form.reset();
+            document.querySelector(idField).value = '';
+            document.querySelector(submitButton).textContent = defaultText;
+            document.querySelector(cancelButton).hidden = true;
+        }
+
+        function editResort(id) {
+            const resort = state.resorts.find((item) => item.id === id);
+            if (!resort) return;
+            document.querySelector('#resort-id').value = resort.id;
+            document.querySelector('#resort-name').value = resort.name;
+            document.querySelector('#resort-region').value = resort.region;
+            document.querySelector('#resort-altitude').value = resort.altitude || '';
+            document.querySelector('#resort-submit').textContent = 'Änderungen speichern';
+            document.querySelector('#resort-cancel').hidden = false;
+            document.querySelector('#resort-name').focus();
+        }
+
+        function deleteResort(id) {
+            const isUsed = state.skiDays.some((day) => day.resortId === id) ||
+                state.logbook.some((entry) => entry.resortId === id);
+            if (isUsed) {
+                setStatus('Dieses Skigebiet wird noch in Skitagen oder im Logbuch verwendet. Entferne diese Einträge zuerst.');
+                return;
+            }
+            state.resorts = state.resorts.filter((item) => item.id !== id);
+            render();
+            saveState('Skigebiet gelöscht.');
+        }
+
+        document.querySelector('#resort-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            const id = document.querySelector('#resort-id').value;
+            const resort = {
+                id: id || createId(),
+                name: document.querySelector('#resort-name').value.trim(),
+                region: document.querySelector('#resort-region').value.trim(),
+                altitude: Number(document.querySelector('#resort-altitude').value) || 0
+            };
+            if (!resort.name || !resort.region) {
+                setStatus('Bitte Name und Ort oder Region des Skigebiets angeben.');
+                return;
+            }
+            const existing = state.resorts.findIndex((item) => item.id === id);
+            if (existing < 0) state.resorts.push(resort);
+            else state.resorts[existing] = resort;
+            resetForm(event.currentTarget, '#resort-id', '#resort-submit', 'Skigebiet hinzufügen', '#resort-cancel');
+            render();
+            saveState(existing < 0 ? 'Skigebiet hinzugefügt.' : 'Skigebiet aktualisiert.');
+        });
+
+        document.querySelector('#resort-cancel').addEventListener('click', () =>
+            resetForm(document.querySelector('#resort-form'), '#resort-id', '#resort-submit', 'Skigebiet hinzufügen', '#resort-cancel')
+        );
+
+        function editSkiDay(id) {
+            const day = state.skiDays.find((item) => item.id === id);
+            if (!day) return;
+            document.querySelector('#ski-day-id').value = day.id;
+            for (const [field, value] of Object.entries(day)) {
+                const input = document.querySelector(`#ski-day-form [name="${field}"]`);
+                if (input) input.value = value;
+            }
+            document.querySelector('#ski-day-submit').textContent = 'Änderungen speichern';
+            document.querySelector('#ski-day-cancel').hidden = false;
+            document.querySelector('#ski-day-date').focus();
+        }
+
+        function deleteSkiDay(id) {
+            state.skiDays = state.skiDays.filter((item) => item.id !== id);
+            render();
+            saveState('Skitag gelöscht.');
+        }
+
+        document.querySelector('#ski-day-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (!state.resorts.length) {
+                setStatus('Lege zuerst ein Skigebiet an.');
+                return;
+            }
+            const form = event.currentTarget;
+            const id = document.querySelector('#ski-day-id').value;
+            const number = (name) => Number(form.elements[name].value);
+            const day = {
+                id: id || createId(),
+                date: form.elements.date.value,
+                resortId: form.elements.resortId.value,
+                snowCm: number('snowCm'),
+                sunshine: number('sunshine'),
+                windKmh: number('windKmh'),
+                visibility: number('visibility'),
+                openLifts: number('openLifts'),
+                totalLifts: number('totalLifts'),
+                openPistes: number('openPistes'),
+                totalPistes: number('totalPistes'),
+                note: form.elements.note.value.trim()
+            };
+            if (day.openLifts > day.totalLifts || day.openPistes > day.totalPistes) {
+                setStatus('Geöffnete Lifte oder Pisten dürfen nicht größer als die Gesamtzahl sein.');
+                return;
+            }
+            const existing = state.skiDays.findIndex((item) => item.id === id);
+            if (existing < 0) state.skiDays.push(day);
+            else state.skiDays[existing] = day;
+            resetForm(form, '#ski-day-id', '#ski-day-submit', 'Skitag speichern', '#ski-day-cancel');
+            render();
+            saveState(existing < 0 ? `Skitag gespeichert. Eignung: ${calculateRating(day).toFixed(1)}/5.` : 'Skitag aktualisiert.');
+        });
+
+        document.querySelector('#ski-day-cancel').addEventListener('click', () =>
+            resetForm(document.querySelector('#ski-day-form'), '#ski-day-id', '#ski-day-submit', 'Skitag speichern', '#ski-day-cancel')
+        );
+
+        document.querySelector('#packing-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            const label = document.querySelector('#packing-label').value.trim();
+            if (!label) return;
+            state.packingItems.push({ id: createId(), label, checked: false });
+            event.currentTarget.reset();
+            renderPackingList();
+            saveState('Packlistenpunkt hinzugefügt.');
+        });
+
+        function deletePackingItem(id) {
+            state.packingItems = state.packingItems.filter((item) => item.id !== id);
+            renderPackingList();
+            saveState('Packlistenpunkt gelöscht.');
+        }
+
+        document.querySelector('#packing-uncheck').addEventListener('click', () => {
+            state.packingItems.forEach((item) => { item.checked = false; });
+            renderPackingList();
+            saveState('Alle Packlistenpunkte wurden abgewählt.');
+        });
+
+        function editLogbookEntry(id) {
+            const entry = state.logbook.find((item) => item.id === id);
+            if (!entry) return;
+            document.querySelector('#logbook-id').value = entry.id;
+            for (const [field, value] of Object.entries(entry)) {
+                const input = document.querySelector(`#logbook-form [name="${field}"]`);
+                if (input) input.value = value;
+            }
+            document.querySelector('#logbook-submit').textContent = 'Änderungen speichern';
+            document.querySelector('#logbook-cancel').hidden = false;
+            document.querySelector('#logbook-date').focus();
+        }
+
+        function deleteLogbookEntry(id) {
+            state.logbook = state.logbook.filter((item) => item.id !== id);
+            render();
+            saveState('Logbucheintrag gelöscht.');
+        }
+
+        document.querySelector('#logbook-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (!state.resorts.length) {
+                setStatus('Lege zuerst ein Skigebiet an.');
+                return;
+            }
+            const form = event.currentTarget;
+            const id = document.querySelector('#logbook-id').value;
+            const entry = {
+                id: id || createId(),
+                date: form.elements.date.value,
+                resortId: form.elements.resortId.value,
+                descents: Number(form.elements.descents.value),
+                verticalMeters: Number(form.elements.verticalMeters.value),
+                color: form.elements.color.value,
+                note: form.elements.note.value.trim()
+            };
+            const existing = state.logbook.findIndex((item) => item.id === id);
+            if (existing < 0) state.logbook.push(entry);
+            else state.logbook[existing] = entry;
+            resetForm(form, '#logbook-id', '#logbook-submit', 'Logbucheintrag speichern', '#logbook-cancel');
+            render();
+            saveState(existing < 0 ? 'Logbucheintrag hinzugefügt.' : 'Logbucheintrag aktualisiert.');
+        });
+
+        document.querySelector('#logbook-cancel').addEventListener('click', () =>
+            resetForm(document.querySelector('#logbook-form'), '#logbook-id', '#logbook-submit', 'Logbucheintrag speichern', '#logbook-cancel')
+        );
+
+        document.querySelector('#json-export').addEventListener('click', () => {
+            document.querySelector('#json-data').value = JSON.stringify(state, null, 2);
+            setStatus('JSON-Export erstellt. Kopiere den Text aus dem Feld zur Sicherung.');
+        });
+
+        document.querySelector('#json-import').addEventListener('click', () => {
+            const text = document.querySelector('#json-data').value.trim();
+            if (!text) {
+                setStatus('Füge zuerst JSON-Daten in das Textfeld ein.');
+                return;
+            }
+            try {
+                const importedState = validateState(migrateState(JSON.parse(text)));
+                state = importedState;
+                render();
+                saveState('JSON-Daten wurden importiert.');
+            } catch (error) {
+                setStatus(`JSON-Import fehlgeschlagen: ${error.message}`);
+            }
+        });
+
+        render();
+        loadResortSearchData();
+        setStatus(storageWarning || 'Bereit. Deine Änderungen werden lokal in diesem Browser gespeichert.');
+    </script>
+</body>
+
+</html>
